@@ -5,8 +5,10 @@ enum TokenType : char {
   TT_EOF = '!',
   TT_SYMBOL = 'S',
   TT_NUMBER = '9',
-  TT_LPAREN = '(',
-  TT_RPAREN = ')',
+  TT_PAR = '(',
+  TT_REN = ')',
+  TT_BRA = '[',
+  TT_KET = ']',
   TT_QUOTE = '\'',
   TT_STRING = '"',
 };
@@ -19,7 +21,11 @@ public:
   CCell *ReadValue(CLisp *lisp);
 
 private:
+  CCons *ReadCollection(CLisp *lisp, CCell *end_value);
+
   CCons *ReadList(CLisp *lisp);
+
+  CVector *ReadVector(CLisp *lisp);
 
   TokenType ReadToken(void);
 

@@ -39,7 +39,8 @@ CLisp::CLisp(long msize, CPrintFer *printer, CLogger *logger) {
   m_SymQuote = Intern("quote");
   m_SymDef = Intern("def");
   m_SymEof = Intern("*eof*");
-  m_SymRParen = Intern(")");
+  m_SymRen = Intern(")");
+  m_SymKet = Intern("]");
   m_SymNil = Intern("nil");
 
   Bind(Intern("version"), MakeInt(100), m_Env);
@@ -67,6 +68,7 @@ CCell *CLisp::Eval(CCell *expr, CEnv *env) {
   case LISP_MACRO:
   case LISP_EMPTY:
   case LISP_ERROR:
+  case LISP_VECTOR:
     return expr;
 
   case LISP_SYMBOL:

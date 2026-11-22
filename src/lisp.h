@@ -40,6 +40,11 @@ public:
     return AsCons(cell, first, rest);
   }
 
+  CVector *Vector(CCell *contents[], int len) {
+    CCell *cell = m_PManager->Allocate();
+    return AsVector(cell, contents, len);
+  }
+
   const int N_CACHED_INTS = 13;
   const int CACHED_INT_BIAS = 3;
   const int MIN_CACHED_INT = 1 - CACHED_INT_BIAS;
@@ -147,7 +152,9 @@ public:
 
   CSymbol *Eof() { return m_SymEof; }
 
-  CSymbol *RParen() { return m_SymRParen; }
+  CSymbol *SymRen() { return m_SymRen; }
+
+  CSymbol *SymKet() { return m_SymKet; }
 
   CSymbol *Quote() { return m_SymQuote; }
 
@@ -183,7 +190,8 @@ private:
   CSymbol *m_SymMacro;
   CSymbol *m_SymLet;
   CSymbol *m_SymEof;
-  CSymbol *m_SymRParen;
+  CSymbol *m_SymRen;
+  CSymbol *m_SymKet;
   CSymbol *m_SymQuote;
   CSymbol *m_SymDef;
   CSymbol *m_SymNil;

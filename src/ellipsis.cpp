@@ -50,14 +50,14 @@ int main(void) {
 }
 
 #if 0
-void Print(const char *fmt, ...) {
+void PrintF(const char *fmt, ...) {
   va_list var;
   va_start(var, fmt);
 
   CString Message;
   Message.FormatV(fmt, var);
 
-  _pKernel->Print("%s", (const char *)Message);
+  _pKernel->GetConsoleP()->PrintF("%s", (const char *)Message);
 
   va_end(var);
 }

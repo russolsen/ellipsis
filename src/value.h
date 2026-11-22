@@ -17,6 +17,7 @@ enum ValueType : unsigned char {
   LISP_FUNCTION,
   LISP_MACRO,
   LISP_ENV,
+  LISP_VECTOR,
   LISP_SHORT_STRING,
   LISP_SHORT_SYMBOL,
   LISP_EMPTY = 0xcc,
@@ -33,14 +34,17 @@ extern CCell *Nil;
 
 typedef CCell *(*Primitive)(CLisp *, CCons *, CEnv *);
 
+const int FREED_BIT = 0;
+const int MARKED_BIT = 1;
+
 class CCell {
 public:
-  void Allocate(void) {
+  virtual void Allocate(void) {
     SetFreed(0);
     SetMarked(0);
   }
 
-  void Release(void) {
+  virtual void Release(void) {
     SetFreed(1);
     SetMarked(0);
   }
@@ -53,18 +57,30 @@ public:
     p->PrintF("Cell");
   }
 
-  unsigned char Freed(void) { return m_Freed; }
+  unsigned char Freed(void) { return m_Flags & 0x01; }
 
-  void SetFreed(unsigned char f) { m_Freed = f; }
+  void SetFreed(unsigned char f) {
+    if(f) {
+      m_Flags |= (1 << FREED_BIT);
+    } else {
+      m_Flags &= ~(1 << FREED_BIT);
+    }
+  }
 
-  unsigned char Marked(void) { return m_Marked; }
+  unsigned char Marked(void) { return m_Flags & 0x02; }
 
-  void SetMarked(unsigned char m) { m_Marked = m; }
+  void SetMarked(unsigned char f) {
+    if(f) {
+      m_Flags |= (1 << MARKED_BIT);
+    } else {
+      m_Flags &= ~(1 << MARKED_BIT);
+    }
+  }
 
 protected:
+  unsigned short m_IExtra;
+  unsigned char m_CEXTRA;
   unsigned char m_Flags;
-  unsigned char m_Marked;
-  unsigned char m_Freed;
 };
 
 class CError : public CCell {
@@ -189,6 +205,8 @@ public:
     m_String = contents;
   }
 
+  virtual void Release(void);
+
   const char *String(void) { return m_String; }
 
 private:
@@ -225,6 +243,35 @@ public:
 
 inline CSymbol *AsSymbol(CCell *v, const char *name) {
   CSymbol *s = new((CSymbol *)v) CSymbol(name);
+  return s;
+}
+
+typedef CCell *PCell;
+
+class CVector : public CCell {
+public:
+  CVector(CCell *contents[], int len) {
+    m_Contents = contents;
+    m_Length = len;
+  }
+
+  ValueType Type() { return LISP_VECTOR; }
+
+  void* operator new( size_t, CVector* p ) { return p; }
+
+  virtual void Release(void);
+
+  const PCell *Contents(void) { return m_Contents; }
+
+  void Print(CPrintFer *p);
+
+private:
+  PCell *m_Contents;
+  int m_Length;
+};
+
+inline CVector *AsVector(CCell *v, CCell *values[], int len) {
+  CVector *s = new((CVector *)v) CVector(values, len);
   return s;
 }
 

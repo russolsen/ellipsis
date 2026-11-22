@@ -32,6 +32,26 @@ void CCons::Print(CPrintFer *pr) {
   pr->PrintF(")");
 }
 
+void CVector::Print(CPrintFer *pr) {
+  pr->PrintF("[");
+  for(int i=0; i<m_Length; i++) {
+    pr->PrintF("%v ", m_Contents[i]);
+  }
+  pr->PrintF("]");
+}
+
+void CVector::Release() {
+  delete m_Contents;
+  m_Contents = nullptr;
+  CCell::Release();
+}
+
+void CBaseString::Release() {
+  delete m_String;
+  m_String = nullptr;
+  CCell::Release();
+}
+
 void CEnv::Print(CPrintFer *pr) {
   pr->PrintF("%v", GetBindings());
 }

@@ -28,10 +28,14 @@ CCell *CParser::ReadValue(CLisp *lisp) {
   case TT_STRING:
     result = lisp->MakeString(m_Token);
     break;
-  case TT_LPAREN:
+  case TT_PAR:
     result = ReadList(lisp);
     break;
-  case TT_RPAREN:
+   case TT_BRA:
+    result = ReadVector(lisp);
+    break;
+  case TT_REN:
+  case TT_KET:
     result = lisp->Intern(m_Token);
     break;
   }
@@ -39,12 +43,12 @@ CCell *CParser::ReadValue(CLisp *lisp) {
   return result;
 }
 
-CCons *CParser::ReadList(CLisp *lisp) {
+CCons *CParser::ReadCollection(CLisp *lisp, CCell *end_value) {
   CCons *result = (CCons *)Nil;
   CCons *tail = (CCons *)Nil;
   CCell *v = ReadValue(lisp);
 
-  while ((v != lisp->RParen()) && (v != lisp->Eof())) {
+  while ((v != end_value) && (v != lisp->Eof())) {
     CCons *new_link = lisp->Cons(v);
     if (IsNil(result)) {
       result = tail = new_link;
@@ -55,6 +59,26 @@ CCons *CParser::ReadList(CLisp *lisp) {
     v = ReadValue(lisp);
   }
   return result;
+}
+
+CCons *CParser::ReadList(CLisp *lisp) {
+  return ReadCollection(lisp, lisp->SymRen());
+}
+
+CVector *CParser::ReadVector(CLisp *lisp) {
+  CCons *col = ReadCollection(lisp, lisp->SymKet());
+  int n = col ? col->Count() : 0;
+  if (!col) {
+    return lisp->Vector(nullptr, 0);
+  }
+
+  PCell *contents = new PCell[n];
+
+  for(int i=0; i<n; i++) {
+    contents[i] = col->First();
+    col = col->Rest();
+  }
+  return lisp->Vector(contents, n); 
 }
 
 TokenType CParser::ReadToken(void) {
@@ -70,7 +94,7 @@ TokenType CParser::ReadToken(void) {
     return TT_EOF;
   }
 
-  if (ch == '(' || ch == ')' || ch == '\'') {
+  if (strchr("()'[]", ch)) {
     m_Token[0] = GetChar();
     m_Token[1] = 0;
     return (TokenType)ch;
@@ -148,7 +172,7 @@ char *CParser::ReadDelimited() {
   while (ch > 0) {
     if (IsSpace(ch))
       break;
-    if (ch == '(' || ch == ')' || ch == '\'') {
+    if (strchr("()'[]", ch)) {
       UnGetChar(ch);
       break;
     }
