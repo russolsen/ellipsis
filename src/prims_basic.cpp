@@ -1,4 +1,5 @@
 #include <circle/devicenameservice.h>
+#include "lisp.h"
 #include "prims_basic.h"
 #include "ellipsis.h"
 #include "prim_utils.h"
@@ -99,13 +100,19 @@ PRIM(FBaseEnv) { return lisp->Env()->GetBindings(); }
 PRIM(FEnv) { return env->GetBindings(); }
 
 PRIM(FFirst) {
-  UNPACK1(lst)
-  return ((CCons *)lst)->First();
+  ARG1_AS(v, CCell *);
+  if(!v) return Nil;
+
+  CSequence *seq = lisp->Seq(v);
+  return (seq->First());
 }
 
 PRIM(FRest) {
-  UNPACK1(lst)
-  return ((CCons *)lst)->Rest();
+  ARG1_AS(v, CCell *);
+  if(!v) return Nil;
+
+  CSequence *seq = lisp->Seq(v);
+  return (seq->Rest());
 }
 
 PRIM(FSecond) {

@@ -3,6 +3,9 @@
 
 CCell *Nil = 0;
 
+static CEmptySequence emptySequence;
+CEmptySequence *EmptySequence = &emptySequence;
+
 const char *BAD_STRING = "*Bad String*";
 
 int CCons::Count(void) {

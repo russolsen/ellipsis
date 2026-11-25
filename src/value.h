@@ -32,6 +32,20 @@ class CLisp;
 
 extern CCell *Nil;
 
+class CSequence {
+  public:
+  virtual CCell *First() = 0;
+  virtual CCell *Rest() = 0;
+};
+
+class CEmptySequence : public CSequence {
+  public:
+  CCell *First() { return nullptr; }
+  CCell *Rest() { return nullptr; }
+};
+
+extern CEmptySequence *EmptySequence;
+
 typedef CCell *(*Primitive)(CLisp *, CCons *, CEnv *);
 
 const int FREED_BIT = 0;
@@ -52,6 +66,8 @@ public:
   virtual ValueType Type() { return LISP_RAWCELL; }
   virtual CCell *Car(void) { return Nil; }
   virtual CCell *Cdr(void) { return Nil; }
+
+  virtual CSequence *Seq() { return nullptr; }
 
   virtual void Print(CPrintFer *p) { 
     p->PrintF("Cell");
@@ -83,7 +99,7 @@ protected:
   unsigned char m_Flags;
 };
 
-class CError : public CCell {
+class CError : public CCell, public CSequence {
 public:
   CError() {
   }
@@ -94,11 +110,14 @@ public:
     p->PrintF("*error*");
   }
 
+  CCell *First(void) { return this; }
+  CCell *Rest(void) { return this; }
+
   CCell *Car(void) { return this; }
   CCell *Cdr(void) { return this; }
 };
 
-class CCons : public CCell {
+class CCons : public CCell, public CSequence {
 public:
   CCons(CCell *car = Nil, CCell *cdr = Nil) {
     m_Car = car;
@@ -117,11 +136,11 @@ public:
   CCell *Cdr(void) { return m_Cdr; }
 
   CCons *First(void) { return (CCons *)m_Car; }
-  void SetFirst(CCell *p) { m_Car = p; }
+  CCons *Rest(void) { return (CCons *)m_Cdr; }
+  CSequence *Seq() { return this; };
 
   void SetRest(CCell *p) { m_Cdr = p; }
-  CCons *Rest(void) { return (CCons *)m_Cdr; }
-
+  void SetFirst(CCell *p) { m_Car = p; }
   CCell *Second(void) { return Rest()->First(); }
 
   CCell *Third(void) { return Rest()->Rest()->First(); }

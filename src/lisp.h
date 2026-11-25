@@ -95,6 +95,17 @@ public:
     return AsMacro(cell, fdef, env);
   }
 
+  CSequence *Seq(CCell *v) {
+    if(!v) return nullptr;
+
+    CSequence *result = v->Seq();
+    if (!result) {
+      return Error;
+    }
+    return result;
+  }
+
+
   CCell *Apply(CCell *func_expr, CCons *args, CEnv *env) {
     ValueType t = func_expr->Type();
 

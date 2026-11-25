@@ -59,3 +59,34 @@ char *IntToString(int i, char* s, const int base) {
   return s;
   
 }
+
+class CStack {
+  public:
+  CStack() {
+    m_SP = 0;
+  }
+
+  bool IsEmpty() {
+    return m_SP <= 0;
+  }
+
+  void Push(void *value) {
+    m_Data[m_SP++] = value;
+  }
+
+  void PushInt(long i) {
+    Push((void *)i);
+  }
+
+  void *Pop(void) {
+    return m_Data[--m_SP];
+  }
+
+  long PopInt(void) {
+    return (long)Pop();
+  }
+
+  private:
+    int m_SP;
+    void *m_Data[128];
+};
