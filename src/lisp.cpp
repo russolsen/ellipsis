@@ -77,7 +77,7 @@ CCell *CLisp::Eval(CCell *expr, CEnv *env) {
       m_PPrintFer->PrintF("%s: ???\n", ((CSymbol *)expr)->String());
       return Error;
     }
-    return b->Cdr();
+    return b->Rest();
 
   case LISP_CONS:
     return EvalList((CCons *)expr, env);
@@ -104,7 +104,7 @@ CCell *CLisp::EvalList(CCons *expr, CEnv *env) {
   // DebugValue("Eval list:", expr);
 
   CCell *verb = expr->First();
-  CCons *args = expr->Rest();
+  CCons *args = (CCons *)expr->Rest();
 
   if (!verb) {
     return Error;
@@ -119,7 +119,7 @@ CCell *CLisp::EvalList(CCons *expr, CEnv *env) {
   } else if (verb == m_SymQuote) {
     return args->First();
   } else if (verb == m_SymLet) {
-    return Let(args->First(), args->Second(), env);
+    return Let((CCons *)args->First(), args->Second(), env);
   } else if (verb == m_SymFn) {
     return MakeFunction(args, env);
   } else if (verb == m_SymMacro) {
@@ -150,7 +150,7 @@ CCons *CLisp::EvalItems(CCons *expr, CEnv *env) {
   CCons *result = (CCons *)Nil;
   CCons *tail = (CCons *)Nil;
 
-  for (CCons *p = expr; NotNil(p); p = p->Rest()) {
+  for (CCons *p = expr; NotNil(p); p = (CCons *)p->Rest()) {
     CCell *new_value = Eval(p->First(), env);
     if (IsNil(result)) {
       result = Cons(new_value, Nil);
@@ -210,7 +210,7 @@ CCons *CLisp::Map(CCell *f, CCons *lst, CEnv *env) {
   CCons *result = (CCons *)Nil;
   CCons *tail = (CCons *)Nil;
 
-  for (CCons *p = lst; NotNil(p); p = p->Rest()) {
+  for (CSequence *p = lst; NotNil(p); p = p->Rest()) {
     CCell *new_value = Apply(f, Cons(p->First()), env);
     if (IsNil(result)) {
       result = Cons(new_value, Nil);
@@ -224,7 +224,7 @@ CCons *CLisp::Map(CCell *f, CCons *lst, CEnv *env) {
   return result;
 }
 
-CCell *CLisp::Reduce(CCell *f, CCons *lst, CEnv *env) {
+CCell *CLisp::Reduce(CCell *f, CSequence *lst, CEnv *env) {
   if (IsNil(lst))
     return lst;
 
@@ -233,8 +233,9 @@ CCell *CLisp::Reduce(CCell *f, CCons *lst, CEnv *env) {
 
   CCell *result = lst->First();
 
-  for (CCons *p = lst->Rest(); NotNil(p); p = p->Rest()) {
-    CCons *args = MakeList2(result, p->First());
+  for (CSequence *p = lst->Rest(); NotNil(p); p = p->Rest()) {
+    CCell *pp = p->First();
+    CCons *args = MakeList2(result, pp);
     result = Apply(f, args, env);
   }
   return result;
@@ -277,9 +278,28 @@ void CLisp::DoGC() {
 }
 
 
-CEnv *CLisp::BindParameters(CCons *params, CCons *args, CEnv *parent_env) {
-  CEnv *result = MakeEnv((CCons *)Nil, parent_env);
-  for (CCons *pParam = params; NotNil(pParam); pParam = pParam->Rest()) {
+CCell *CLisp::Let(CCons *name_values, CCell *body, CEnv *env) {
+    CEnv *local_env = MakeEnv((CCons *)Nil, env);
+
+    CCons *nv = name_values;
+    while (NotNil(nv)) {
+      CSymbol *name = (CSymbol *)nv->First();
+      nv = (CCons *)nv->Rest();
+      if (IsNil(nv)) {
+        m_PPrintFer->PrintF("Odd number of values in let.");
+      }
+      CCell *value = nv->First();
+      nv = (CCons *)nv->Rest();
+      CCell *evaled_value = Eval(value, local_env);
+      Bind(name, evaled_value, local_env);
+    }
+
+    return Eval(body, local_env);
+  }
+
+CEnv *CLisp::BindParameters(CSequence *params, CSequence *args, CEnv *parent_env) {
+  CEnv *result = MakeEnv(0, parent_env);
+  for (CSequence *pParam = params->Seq(); NotNil(pParam); pParam = pParam->Rest()) {
     if (args == Nil) {
       m_PPrintFer->PrintF("Too few Arguments!\n");
       DebugValue("args", args);
@@ -324,7 +344,7 @@ CSymbol *CLisp::Intern(const char *name) {
 }
 
 bool CLisp::FindSymbol(const char *name, CSymbol **result) {
-  for (CCons *p = m_Symbols; NotNil(p); p = p->Rest()) {
+  for (CSequence *p = m_Symbols; NotNil(p); p = p->Rest()) {
     CSymbol *sym = (CSymbol *)p->First();
     if (strcmp(name, sym->String()) == 0) {
       *result = sym;

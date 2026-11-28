@@ -1,7 +1,7 @@
 #ifndef __prim_utils_h
 #define __prim_utils_h
 
-#define PRIM(_fname) CCell *_fname(CLisp *lisp, CCons *args, CEnv *env)
+#define PRIM(_fname) CCell *_fname(CLisp *lisp, CSequence *args, CEnv *env)
 
 #define ARG_COUNT() (args ? args->Count() : 0)
   

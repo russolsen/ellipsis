@@ -29,7 +29,7 @@ public:
 
   CCons *Map(CCell *, CCons *, CEnv *);
 
-  CCell *Reduce(CCell *f, CCons *lst, CEnv *env);
+  CCell *Reduce(CCell *f, CSequence *lst, CEnv *env);
 
   CCons *MakeList2(CCell *a, CCell *b);
 
@@ -95,14 +95,14 @@ public:
     return AsMacro(cell, fdef, env);
   }
 
-  CSequence *Seq(CCell *v) {
+  CCell *Seq(CCell *v) {
     if(!v) return nullptr;
 
-    CSequence *result = v->Seq();
-    if (!result) {
-      return Error;
+    if(v->Seqable()) {
+      return v->Seq();
     }
-    return result;
+
+    return Error;
   }
 
 
@@ -128,26 +128,9 @@ public:
     }
   }
 
-  CCell *Let(CCons *name_values, CCell *body, CEnv *env) {
-    CEnv *local_env = MakeEnv((CCons *)Nil, env);
+  CCell *Let(CCons *name_values, CCell *body, CEnv *env);
 
-    CCons *nv = name_values;
-    while (NotNil(nv)) {
-      CSymbol *name = (CSymbol *)nv->First();
-      nv = nv->Rest();
-      if (IsNil(nv)) {
-        m_PPrintFer->PrintF("Odd number of values in let.");
-      }
-      CCell *value = nv->First();
-      nv = nv->Rest();
-      CCell *evaled_value = Eval(value, local_env);
-      Bind(name, evaled_value, local_env);
-    }
-
-    return Eval(body, local_env);
-  }
-
-  CEnv *BindParameters(CCons *params, CCons *args, CEnv *parent_env = 0);
+  CEnv *BindParameters(CSequence *params, CSequence *args, CEnv *parent_env = 0);
 
   void Bind(CSymbol *, CCell *, CEnv *);
 

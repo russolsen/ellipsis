@@ -3,14 +3,11 @@
 
 CCell *Nil = 0;
 
-static CEmptySequence emptySequence;
-CEmptySequence *EmptySequence = &emptySequence;
-
 const char *BAD_STRING = "*Bad String*";
 
-int CCons::Count(void) {
+int CSequence::Count(void) {
   int n = 0;
-  for (CCons *p = this; p; p = p->Rest()) {
+  for (CSequence *p = this; p; p = p->Rest()) {
     n++;
   }
   return n;
@@ -18,14 +15,14 @@ int CCons::Count(void) {
 
 void CCons::Print(CPrintFer *pr) {
   if (!IsProperList(this)) {
-    pr->PrintF("%v.%v", Car(), Cdr());
+    pr->PrintF("%v.%v", First(), Rest());
     return;
   }
 
   pr->PrintF("(");
-  for(CCons *this_one = this; this_one; this_one = this_one->Rest()) {
-    CCell *first = this_one->Car();
-    CCell *rest = this_one->Cdr();
+  for(CCons *this_one = this; this_one; this_one = (CCons *)this_one->Rest()) {
+    CCell *first = this_one->First();
+    CCell *rest = this_one->Rest();
     pr->PrintF("%v", first);
     if (rest) {
       if(IsCons(rest)) pr->PrintF(" ");

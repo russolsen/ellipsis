@@ -10,7 +10,7 @@ public:
 
   inline CCell *Allocate(void) {
     CCons *result = m_PFree;
-    m_PFree = m_PFree->Rest();
+    m_PFree = (CCons *)m_PFree->Rest();
     result->Allocate();
     m_FreeCount--;
     return result;

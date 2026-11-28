@@ -76,7 +76,7 @@ CVector *CParser::ReadVector(CLisp *lisp) {
 
   for(int i=0; i<n; i++) {
     contents[i] = col->First();
-    col = col->Rest();
+    col = (CCons *)col->Rest();
   }
   return lisp->Vector(contents, n); 
 }
