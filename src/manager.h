@@ -10,7 +10,7 @@ public:
 
   inline CCell *Allocate(void) {
     CCons *result = m_PFree;
-    m_PFree = (CCons *)m_PFree->Rest();
+    m_PFree = (CCons *)m_PFree->Tail();
     result->Allocate();
     m_FreeCount--;
     return result;
@@ -19,7 +19,7 @@ public:
   inline void Release(CCell *p) {
     CCons *link = AsCons(p);
     link->Release();
-    link->SetRest(m_PFree);
+    link->SetCdr(m_PFree);
     m_PFree = link;
   }
 

@@ -2,6 +2,7 @@
 #define _value_h_
 
 #include <circle/util.h>
+#include "ellipsis.h"
 #include "printfer.h"
 
 extern const char *BAD_STRING;
@@ -25,6 +26,7 @@ enum ValueType : unsigned char {
   LISP_INVALID = 0xff,
 };
 
+class CMemoryManager;
 class CCell;
 class CCons;
 class CEnv;
@@ -54,7 +56,7 @@ public:
   virtual ValueType Type() { return LISP_RAWCELL; }
 
   virtual bool Seqable() { return false; }
-  virtual CSequence *Seq() { return nullptr; }
+  virtual CSequence *Seq(CMemoryManager *) { return nullptr; }
 
   virtual void Print(CPrintFer *p) { 
     p->PrintF("Cell");
@@ -86,10 +88,35 @@ protected:
   unsigned char m_Flags;
 };
 
-class CError : public CCell {
+class CSequence : public CCell {
+  public:
+  virtual bool Seqable() { return true; }
+  virtual CSequence *Seq(CMemoryManager *)   { return this; }
+
+  virtual CCell *First() = 0;
+  virtual CCell *Next(CMemoryManager *) = 0;
+  virtual CSequence *Rest(CMemoryManager *) = 0;
+
+  virtual int Count() = 0;
+  virtual CCell *Second() = 0;
+  virtual CCell *Third()  = 0;
+  virtual CCell *Last() = 0;
+};
+
+class CError : public CSequence {
 public:
   CError() {
   }
+
+   CSequence *Seq(CMemoryManager *)   { return this; }
+
+   CCell *First() { return Nil; };
+   CCell *Next(CMemoryManager *) { return Nil; }
+   CSequence *Rest(CMemoryManager *) {return 0; }
+   int Count() { return 0; }
+   CCell *Second() { return 0; }
+   CCell *Third() { return 0; }
+   CCell *Last() { return 0; }
 
   virtual ValueType Type() { return LISP_ERROR; }
 
@@ -98,32 +125,6 @@ public:
   }
 };
 
-
-class CSequence : public CCell {
-  public:
-  virtual bool Seqable() { return true; }
-  virtual CSequence *Seq()   { return this; }
-
-  virtual CCell *First() = 0;
-  virtual CCell *Next() = 0;
-  virtual CSequence *Rest() = 0;
-
-  int Count();
-
-  CCell *Second(void) { return Rest()->First(); }
-
-  CCell *Third(void) { return Rest()->Rest()->First(); }
-
-  CCell *Last() {
-    CCell *result = Nil;
-
-    for(CSequence *p = this; p; p = p->Rest()) {
-	result = p->First();
-    }
-    return result;
-  }
-
-};
 
 
 class CCons : public CSequence {
@@ -139,13 +140,45 @@ public:
 
   virtual void Print(CPrintFer *p);
 
+  // Sequence interface.
+
   virtual CSequence *Seq()   { return (CSequence *)this; }
   CCell *First() { return m_Car; }
-  CCell *Next() { return m_Cdr; }
-  CSequence *Rest() { return (CSequence *)m_Cdr; }
+  CCell *Next(CMemoryManager *) { return m_Cdr; }
+  CSequence *Rest(CMemoryManager *) { return (CSequence *)m_Cdr; }
 
-  void SetRest(CCell *p) { m_Cdr = p; }
-  void SetFirst(CCell *p) { m_Car = p; }
+  void SetCar(CCell *p) { m_Car = p; }
+  void SetCdr(CCell *p) { m_Cdr = p; }
+
+  CCell *Car() { return m_Car; }
+  CCell *Cdr() { return m_Cdr; }
+  CCons *Head() { return (CCons *)m_Car; };
+  CCons *Tail() { return (CCons *)m_Cdr; };
+
+  int Count() {
+    int result = 0;
+    for(CCons *p=this; p; p = p->Tail()) {
+      result++;
+    }
+    return result;
+  }
+
+  CCell *Second() {
+    return Tail()->Car();
+  }
+
+  CCell *Third() {
+    return Tail()->Tail()->Car();
+  }
+
+  CCell *Last() {
+    CCell *result = 0;
+    for(CCons *p=this; p; p = p->Tail()) {
+      result = p->Car();
+    }
+    return result;
+  }
+
  private:
   CCell *m_Car;
   CCell *m_Cdr;
@@ -314,9 +347,9 @@ public:
   CEnv *GetParent(void) { return m_Parent; }
 
   bool FindBinding(CCell *sym, CCons **result=nullptr) {
-    for (CCons *p = m_Bindings; NotNil(p); p = (CCons *)p->Rest()) {
-      CCons *binding = (CCons *)p->First();
-      if (binding->First() == sym) {
+    for (CCons *p = m_Bindings; NotNil(p); p = p->Tail()) {
+      CCons *binding = (CCons *)p->Head();
+      if (binding->Car() == sym) {
 	if (result) *result = binding;
         return true;
       }
@@ -400,9 +433,9 @@ inline bool IsProperList(CCell *v) {
 
   CCons *l = (CCons *)v;
 
-  if (TypeOf(l->Rest()) == LISP_CONS)
+  if (TypeOf(l->Tail()) == LISP_CONS)
     return true;
-  else if (IsNil(l->Rest()))
+  else if (IsNil(l->Tail()))
     return true;
   return false;
 }

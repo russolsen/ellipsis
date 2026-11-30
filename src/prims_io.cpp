@@ -5,15 +5,15 @@
 #include "prims_io.h"
 
 PRIM(FPrint) {
-  for (CSequence *p = args; p; p = p->Rest()) {
-    lisp->GetPrintFer()->PrintF("%v", p->First());
+  for (CSequence *p = args; p; p = lisp->Rest(p)) {
+    lisp->GetPrintFer()->PrintF("%v", lisp->First(p));
   }
   return Nil;
 }
 
 PRIM(FEmit) {
-  for (CSequence *p = args; p; p = p->Rest()) {
-    CCharString *s = (CCharString *)p->First();
+  for (CSequence *p = args; p; p = lisp->Rest(p)) {
+    CCharString *s = (CCharString *)lisp->First(p);
     lisp->GetPrintFer()->PrintF("%s", s->String());
   }
 

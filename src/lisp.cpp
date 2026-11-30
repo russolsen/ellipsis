@@ -1,3 +1,4 @@
+#include "ellipsis.h"
 #include "utils.h"
 #include "lisp.h"
 #include "fatfiledevice.h"
@@ -14,11 +15,14 @@ static CError _error;
 CError *Error = &_error;
 
 CLisp::CLisp(long msize, CPrintFer *printer, CLogger *logger) {
+  PrintF("CLisp enter: %d\n", msize);
   m_PManager = new CMemoryManager(msize);
   m_GCThreshold = IntMax(msize * 0.5, 500);
   m_PPrintFer = printer;
   m_PLogger = logger;
   m_Symbols = (CCons *)Nil;
+
+  PrintF("CLisp making ints\n");
 
   m_Ints = new CInt[N_CACHED_INTS];
 
@@ -77,7 +81,7 @@ CCell *CLisp::Eval(CCell *expr, CEnv *env) {
       m_PPrintFer->PrintF("%s: ???\n", ((CSymbol *)expr)->String());
       return Error;
     }
-    return b->Rest();
+    return Rest(b);
 
   case LISP_CONS:
     return EvalList((CCons *)expr, env);
@@ -104,7 +108,7 @@ CCell *CLisp::EvalList(CCons *expr, CEnv *env) {
   // DebugValue("Eval list:", expr);
 
   CCell *verb = expr->First();
-  CCons *args = (CCons *)expr->Rest();
+  CCons *args = expr->Tail();
 
   if (!verb) {
     return Error;
@@ -150,14 +154,14 @@ CCons *CLisp::EvalItems(CCons *expr, CEnv *env) {
   CCons *result = (CCons *)Nil;
   CCons *tail = (CCons *)Nil;
 
-  for (CCons *p = expr; NotNil(p); p = (CCons *)p->Rest()) {
+  for (CCons *p = expr; NotNil(p); p = (CCons *)Rest(p)) {
     CCell *new_value = Eval(p->First(), env);
     if (IsNil(result)) {
       result = Cons(new_value, Nil);
       tail = result;
     } else {
       CCons *new_link = Cons(new_value, Nil);
-      tail->SetRest(new_link);
+      tail->SetCdr(new_link);
       tail = new_link;
     }
   }
@@ -210,14 +214,14 @@ CCons *CLisp::Map(CCell *f, CCons *lst, CEnv *env) {
   CCons *result = (CCons *)Nil;
   CCons *tail = (CCons *)Nil;
 
-  for (CSequence *p = lst; NotNil(p); p = p->Rest()) {
+  for (CSequence *p = lst; NotNil(p); p = Rest(p)) {
     CCell *new_value = Apply(f, Cons(p->First()), env);
     if (IsNil(result)) {
       result = Cons(new_value, Nil);
       tail = result;
     } else {
       CCons *new_link = Cons(new_value, Nil);
-      tail->SetRest(new_link);
+      tail->SetCdr(new_link);
       tail = new_link;
     }
   }
@@ -228,12 +232,12 @@ CCell *CLisp::Reduce(CCell *f, CSequence *lst, CEnv *env) {
   if (IsNil(lst))
     return lst;
 
-  if (IsNil(lst->Rest()))
-    return lst->First();
+  if (IsNil(Rest(lst)))
+    return First(lst);
 
   CCell *result = lst->First();
 
-  for (CSequence *p = lst->Rest(); NotNil(p); p = p->Rest()) {
+  for (CSequence *p = Rest(lst); NotNil(p); p = Rest(p)) {
     CCell *pp = p->First();
     CCons *args = MakeList2(result, pp);
     result = Apply(f, args, env);
@@ -253,7 +257,7 @@ CCons *CLisp::MakeListZ(CCell *first_arg, ...) {
   CCell *arg = va_arg(args, CCell *);
   while (arg) {
     CCons *link = Cons(arg);
-    tail->SetRest(link);
+    tail->SetCdr(link);
     tail = link;
     arg = va_arg(args, CCell *);
   }
@@ -284,12 +288,12 @@ CCell *CLisp::Let(CCons *name_values, CCell *body, CEnv *env) {
     CCons *nv = name_values;
     while (NotNil(nv)) {
       CSymbol *name = (CSymbol *)nv->First();
-      nv = (CCons *)nv->Rest();
+      nv = nv->Tail();
       if (IsNil(nv)) {
         m_PPrintFer->PrintF("Odd number of values in let.");
       }
-      CCell *value = nv->First();
-      nv = (CCons *)nv->Rest();
+      CCell *value = nv->Head();
+      nv = nv->Tail();
       CCell *evaled_value = Eval(value, local_env);
       Bind(name, evaled_value, local_env);
     }
@@ -299,7 +303,7 @@ CCell *CLisp::Let(CCons *name_values, CCell *body, CEnv *env) {
 
 CEnv *CLisp::BindParameters(CSequence *params, CSequence *args, CEnv *parent_env) {
   CEnv *result = MakeEnv(0, parent_env);
-  for (CSequence *pParam = params->Seq(); NotNil(pParam); pParam = pParam->Rest()) {
+  for (CSequence *pParam = Seq(params); NotNil(pParam); pParam = Rest(pParam)) {
     if (args == Nil) {
       m_PPrintFer->PrintF("Too few Arguments!\n");
       DebugValue("args", args);
@@ -308,7 +312,7 @@ CEnv *CLisp::BindParameters(CSequence *params, CSequence *args, CEnv *parent_env
     }
     CSymbol *name = (CSymbol *)pParam->First();
     Bind(name, args->First(), result);
-    args = args->Rest();
+    args = Rest(args);
   }
   if (args != Nil) {
     m_PPrintFer->PrintF("Too many Arguments\n!");
@@ -330,7 +334,6 @@ void CLisp::DefinePrimitive(const char *name, Primitive prim) {
 }
 
 CSymbol *CLisp::Intern(const char *name) {
-
   CSymbol *result = (CSymbol *)Nil;
 
   if (FindSymbol(name, &result)) {
@@ -344,8 +347,8 @@ CSymbol *CLisp::Intern(const char *name) {
 }
 
 bool CLisp::FindSymbol(const char *name, CSymbol **result) {
-  for (CSequence *p = m_Symbols; NotNil(p); p = p->Rest()) {
-    CSymbol *sym = (CSymbol *)p->First();
+  for (CSequence *p = m_Symbols; NotNil(p); p = Rest(p)) {
+    CSymbol *sym = (CSymbol *)First(p);
     if (strcmp(name, sym->String()) == 0) {
       *result = sym;
       return true;

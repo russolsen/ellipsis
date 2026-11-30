@@ -27,6 +27,26 @@ public:
 
   CCell *Equal(CCell *, CCell *);
 
+  CCell *First(CSequence *s) {
+    return s->First();
+  }
+
+  CCell *Next(CSequence *s) {
+    return s->Next(m_PManager);
+  }
+
+  CSequence *Rest(CSequence *s){
+    return s->Rest(m_PManager);
+  }
+
+  CCell *Last(CSequence *s) {
+    CCell *result = 0;
+    for(; s; s = Rest(s)) {
+      result = First(s);
+    }
+    return result;
+  }
+
   CCons *Map(CCell *, CCons *, CEnv *);
 
   CCell *Reduce(CCell *f, CSequence *lst, CEnv *env);
@@ -95,16 +115,15 @@ public:
     return AsMacro(cell, fdef, env);
   }
 
-  CCell *Seq(CCell *v) {
+  CSequence *Seq(CCell *v) {
     if(!v) return nullptr;
 
     if(v->Seqable()) {
-      return v->Seq();
+      return v->Seq(m_PManager);
     }
 
     return Error;
   }
-
 
   CCell *Apply(CCell *func_expr, CCons *args, CEnv *env) {
     ValueType t = func_expr->Type();

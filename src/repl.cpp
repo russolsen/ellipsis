@@ -1,3 +1,4 @@
+#include "ellipsis.h"
 #include "repl.h"
 #include "fatfiledevice.h"
 #include "hcireader.h"
@@ -5,6 +6,8 @@
 const char *STARTUP = "startup.lsp";
 
 void CRepl::Run(void) {
+  PrintF("REPL Run\n");
+
   CKernel *pKernel = GetKernelP();
   CConsole *console = pKernel->GetConsoleP();
   CHCIReader *hci_reader = new CHCIReader(console, pKernel->GetUSBHCIP());

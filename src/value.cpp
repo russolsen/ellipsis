@@ -5,24 +5,16 @@ CCell *Nil = 0;
 
 const char *BAD_STRING = "*Bad String*";
 
-int CSequence::Count(void) {
-  int n = 0;
-  for (CSequence *p = this; p; p = p->Rest()) {
-    n++;
-  }
-  return n;
-}
-
 void CCons::Print(CPrintFer *pr) {
   if (!IsProperList(this)) {
-    pr->PrintF("%v.%v", First(), Rest());
+    pr->PrintF("%v.%v", Head(), Tail());
     return;
   }
 
   pr->PrintF("(");
-  for(CCons *this_one = this; this_one; this_one = (CCons *)this_one->Rest()) {
-    CCell *first = this_one->First();
-    CCell *rest = this_one->Rest();
+  for(CCons *this_one = this; this_one; this_one = this_one->Tail()) {
+    CCell *first = this_one->Car();
+    CCell *rest = this_one->Cdr();
     pr->PrintF("%v", first);
     if (rest) {
       if(IsCons(rest)) pr->PrintF(" ");
@@ -61,9 +53,11 @@ void CPrimitive::Print(CPrintFer *pr) {
 }
 
 void CFunction::Print(CPrintFer *pr) {
-  pr->PrintF("(fn %v %v)", Def()->First(), Def()->Second());
+  pr->PrintF("(fn %v %v)", Def()->Car(), Def()->Cdr());
 }
 
 void CMacro::Print(CPrintFer *pr) {
-  pr->PrintF("(macro %v %v)", Def()->First(), Def()->Second());
+  CCell *f_args = Def()->First();
+  CCell *f_body = Def()->Tail()->First();
+  pr->PrintF("(macro %v %v)", f_args, f_body);
 }

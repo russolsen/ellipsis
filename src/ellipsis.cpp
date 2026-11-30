@@ -49,7 +49,7 @@ int main(void) {
   }
 }
 
-#if 0
+#if 1
 void PrintF(const char *fmt, ...) {
   va_list var;
   va_start(var, fmt);
@@ -57,7 +57,7 @@ void PrintF(const char *fmt, ...) {
   CString Message;
   Message.FormatV(fmt, var);
 
-  _pKernel->GetConsoleP()->PrintF("%s", (const char *)Message);
+  _pKernel->PrintF("%s", (const char *)Message);
 
   va_end(var);
 }

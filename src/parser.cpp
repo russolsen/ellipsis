@@ -53,7 +53,7 @@ CCons *CParser::ReadCollection(CLisp *lisp, CCell *end_value) {
     if (IsNil(result)) {
       result = tail = new_link;
     } else {
-      tail->SetRest(new_link);
+      tail->SetCdr(new_link);
       tail = new_link;
     }
     v = ReadValue(lisp);
@@ -76,7 +76,7 @@ CVector *CParser::ReadVector(CLisp *lisp) {
 
   for(int i=0; i<n; i++) {
     contents[i] = col->First();
-    col = (CCons *)col->Rest();
+    col = col->Tail();
   }
   return lisp->Vector(contents, n); 
 }

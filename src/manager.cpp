@@ -26,7 +26,7 @@ void CMemoryManager::Mark(CCell *v) {
     while (IsCons(c)) {
       c->SetMarked(1);
       Mark(c->First());
-      c = (CCons *)c->Next();
+      c = c->Tail();
     }
 
     if (c) {

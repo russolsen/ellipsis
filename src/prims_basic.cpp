@@ -60,14 +60,14 @@ PRIM(FMap) {
 }
 
 PRIM(FDo) {
-  return args->Last();
+  return lisp->Last(args);
 }
 
 PRIM(FDoAll) {
   UNPACK2(f, lst)
   CCell *result = Nil;
 
-  for (CSequence *l = (CSequence *)lst; l; l = l->Rest()) {
+  for (CSequence *l = (CSequence *)lst; l; l = lisp->Rest(l)) {
     result = lisp->Apply(f, lisp->Cons(l->First()), env);
   }
   return result;
@@ -101,27 +101,28 @@ PRIM(FEnv) { return env->GetBindings(); }
 
 PRIM(FFirst) {
   ARG1_AS(v, CSequence *);
+
   if(!v) return Nil;
 
-  return (v->First());
+  return (lisp->First(v));
 }
 
 PRIM(FRest) {
   ARG1_AS(v, CSequence *);
   if(!v) return Nil;
 
-  return (v->Rest());
+  return (lisp->Rest(v));
 }
 
 PRIM(FSecond) {
-  UNPACK1(lst)
-  return ((CCons *)lst)->Second();
+  ARG1_AS(s, CSequence *);
+  return s->Second();
 }
 
 
 PRIM(FThird) {
-  UNPACK1(lst)
-  return ((CCons *)lst)->Third();
+  ARG1_AS(s, CSequence *);
+  return s->Third();
 }
 
 PRIM(FType) {

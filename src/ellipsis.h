@@ -7,4 +7,5 @@ extern CKernel *_pKernel;
 
 inline CKernel *GetKernelP() { return _pKernel; }
 
+void PrintF(const char *fmt, ...);
 #endif
