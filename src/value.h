@@ -7,6 +7,17 @@
 
 extern const char *BAD_STRING;
 
+class CError;
+class CCell;
+class CMemoryManager;
+class CCons;
+class CSequence;
+class CEnv;
+class CLisp;
+
+extern CError *Error;
+extern CCell *Nil;
+
 enum ValueType : unsigned char {
   LISP_NIL,
   LISP_ERROR,
@@ -25,16 +36,6 @@ enum ValueType : unsigned char {
   LISP_RAWCELL = 0xfe,
   LISP_INVALID = 0xff,
 };
-
-class CMemoryManager;
-class CCell;
-class CCons;
-class CEnv;
-class CLisp;
-
-extern CCell *Nil;
-
-class CSequence;
 
 typedef CCell *(*Primitive)(CLisp *, CSequence *, CEnv *);
 
@@ -55,8 +56,7 @@ public:
 
   virtual ValueType Type() { return LISP_RAWCELL; }
 
-  virtual bool Seqable() { return false; }
-  virtual CSequence *Seq(CMemoryManager *) { return nullptr; }
+  virtual CSequence *Seq(CMemoryManager *);
 
   virtual void Print(CPrintFer *p) { 
     p->PrintF("Cell");
@@ -90,7 +90,6 @@ protected:
 
 class CSequence : public CCell {
   public:
-  virtual bool Seqable() { return true; }
   virtual CSequence *Seq(CMemoryManager *)   { return this; }
 
   virtual CCell *First() = 0;
@@ -108,23 +107,21 @@ public:
   CError() {
   }
 
-   CSequence *Seq(CMemoryManager *)   { return this; }
-
-   CCell *First() { return Nil; };
-   CCell *Next(CMemoryManager *) { return Nil; }
-   CSequence *Rest(CMemoryManager *) {return 0; }
-   int Count() { return 0; }
-   CCell *Second() { return 0; }
-   CCell *Third() { return 0; }
-   CCell *Last() { return 0; }
-
   virtual ValueType Type() { return LISP_ERROR; }
+
+  virtual CCell *First()  {return Nil; }
+  virtual CCell *Next(CMemoryManager *)  {return Nil; }
+  virtual CSequence *Rest(CMemoryManager *)  {return nullptr; }
+
+  virtual int Count() { return 0; }
+  virtual CCell *Second()  {return Nil; }
+  virtual CCell *Third()   {return Nil; }
+  virtual CCell *Last()  {return Nil; }
 
   virtual void Print(CPrintFer *p) {
     p->PrintF("*error*");
   }
 };
-
 
 
 class CCons : public CSequence {
@@ -136,13 +133,14 @@ public:
 
   void* operator new(size_t st, CCons* p ) { return p; }
 
-  virtual ValueType Type() { return LISP_CONS; }
+  ValueType Type() { return LISP_CONS; }
 
-  virtual void Print(CPrintFer *p);
+  void Print(CPrintFer *p);
 
   // Sequence interface.
 
-  virtual CSequence *Seq()   { return (CSequence *)this; }
+  CSequence *Seq()   { return (CSequence *)this; }
+
   CCell *First() { return m_Car; }
   CCell *Next(CMemoryManager *) { return m_Cdr; }
   CSequence *Rest(CMemoryManager *) { return (CSequence *)m_Cdr; }
@@ -301,6 +299,8 @@ public:
 
   ValueType Type() { return LISP_VECTOR; }
 
+  CSequence *Seq(CMemoryManager *);
+
   void* operator new( size_t, CVector* p ) { return p; }
 
   virtual void Release(void);
@@ -308,6 +308,10 @@ public:
   const PCell *Contents(void) { return m_Contents; }
 
   void Print(CPrintFer *p);
+
+  int Count() { return m_Length; }
+
+  CCell *Last() { return m_Contents[m_Length-1]; }
 
 private:
   PCell *m_Contents;
@@ -324,6 +328,58 @@ inline ValueType TypeOf(CCell *v) {
     return LISP_NIL;
   }
   return ((CCell *)v)->Type();
+}
+
+class CVectorSequence : public CSequence {
+  public:
+
+  void* operator new(size_t st, CVectorSequence* vs ) { return vs; }
+
+  CVectorSequence(CVector *vec = 0, int offset=0) {
+    m_Vector = vec;
+    m_Offset = offset;
+  }
+
+  void Print(CPrintFer *p);
+
+  CCell *First() {
+    return m_Vector->Contents()[m_Offset];
+  }
+
+  CCell *Next(CMemoryManager *m) {
+    return Rest(m);
+  }
+
+  CSequence *Rest(CMemoryManager *);
+
+  int Count() {
+    return m_Vector->Count() - m_Offset;
+  }
+
+  CCell *Second() {
+    if (m_Offset >= m_Vector->Count() - 1) {
+      return Error;
+    }
+    return m_Vector->Contents()[m_Offset+1];
+  }
+
+  CCell *Third() {
+    if (m_Offset >= m_Vector->Count() - 2) {
+      return Error;
+    }
+    return m_Vector->Contents()[m_Offset+2];
+  }
+
+  CCell *Last() { return m_Vector->Last(); }
+
+  private:
+    CVector *m_Vector;
+    int m_Offset;
+};
+
+inline CVectorSequence *AsVectorSequence(CCell *c, CVector *vector, int offset) {
+  CVectorSequence *vs = new((CVectorSequence *)c) CVectorSequence(vector, offset);
+  return vs;
 }
 
 inline bool IsNil(CCell *v) { return TypeOf(v) == LISP_NIL; }
@@ -368,13 +424,11 @@ private:
   CEnv *m_Parent;
 };
 
-#if 1
 inline CEnv *AsEnv(CCell *v, CCons *bindings, CEnv *parent = 0) {
   CEnv *e = new((CEnv *)v) CEnv(bindings, parent);
   //CEnv *e = new(v) CEnv(bindings, parent);
   return e;
 }
-#endif
 
 
 class CFunction : public CCell {

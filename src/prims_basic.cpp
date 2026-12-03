@@ -54,9 +54,23 @@ PRIM(FDouble) {
   return lisp->MakeInt(a * 2);
 }
 
+PRIM(FCount) {
+  UNPACK1(col)
+  CSequence *seq = lisp->Seq(col);
+  if (seq == Error) {
+    return seq;
+  }
+  return lisp->MakeInt(seq->Count());
+}
+
+
 PRIM(FMap) {
-  UNPACK2(f, lst)
-  return lisp->Map(f, (CCons *)lst, env);
+  UNPACK2(f, col)
+  CSequence *seq = lisp->Seq(col);
+  if (seq == Error) {
+    return seq;
+  }
+  return lisp->Map(f, seq, env);
 }
 
 PRIM(FDo) {
@@ -99,30 +113,53 @@ PRIM(FBaseEnv) { return lisp->Env()->GetBindings(); }
 
 PRIM(FEnv) { return env->GetBindings(); }
 
+PRIM(FSeq) {
+  ARG1_AS(v, CCell *);
+  return lisp->Seq(v);
+}
+
 PRIM(FFirst) {
-  ARG1_AS(v, CSequence *);
+  UNPACK1(col)
+  CSequence *seq = lisp->Seq(col);
+  
+  if (seq == Error) {
+    return seq;
+  }
 
-  if(!v) return Nil;
-
-  return (lisp->First(v));
+  return (lisp->First(seq));
 }
 
 PRIM(FRest) {
-  ARG1_AS(v, CSequence *);
-  if(!v) return Nil;
+  UNPACK1(col)
+  CSequence *seq = lisp->Seq(col);
+  
+  if (seq == Error) {
+    return seq;
+  }
 
-  return (lisp->Rest(v));
+  return lisp->Rest(seq);
 }
 
 PRIM(FSecond) {
-  ARG1_AS(s, CSequence *);
-  return s->Second();
+  UNPACK1(col)
+  CSequence *seq = lisp->Seq(col);
+  
+  if (seq == Error) {
+    return seq;
+  }
+
+  return seq->Second();
 }
 
-
 PRIM(FThird) {
-  ARG1_AS(s, CSequence *);
-  return s->Third();
+  UNPACK1(col)
+  CSequence *seq = lisp->Seq(col);
+  
+  if (seq == Error) {
+    return seq;
+  }
+
+  return seq->Third();
 }
 
 PRIM(FType) {
@@ -150,7 +187,6 @@ PRIM(FDefinedQ) {
   return lisp->MakeBool(env->FindBinding(sym));
 }
 
-
 PRIM(FStrlen) {
   CK_ARGS(1)
   ARG1_AS(s, CCharString *)
@@ -169,6 +205,7 @@ void InitBasicPrimitives(CLisp *lisp) {
   lisp->DefinePrimitive("/", FDiv);
   lisp->DefinePrimitive("double", FDouble);
   lisp->DefinePrimitive("map", FMap);
+  lisp->DefinePrimitive("count", FCount);
   lisp->DefinePrimitive("do", FDo);
   lisp->DefinePrimitive("doall", FDoAll);
   lisp->DefinePrimitive("reduce", FReduce);
@@ -177,6 +214,7 @@ void InitBasicPrimitives(CLisp *lisp) {
   lisp->DefinePrimitive("apply", FApply);
   lisp->DefinePrimitive("*env*", FBaseEnv);
   lisp->DefinePrimitive("env", FEnv);
+  lisp->DefinePrimitive("seq", FSeq);
   lisp->DefinePrimitive("first", FFirst);
   lisp->DefinePrimitive("rest", FRest);
   lisp->DefinePrimitive("second", FSecond);

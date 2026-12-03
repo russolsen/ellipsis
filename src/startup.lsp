@@ -48,7 +48,6 @@
 
 (defn rrest (lst) (rest (rest lst)))
 
-
 ;; Value types
 
 (def LISP_NIL 0)

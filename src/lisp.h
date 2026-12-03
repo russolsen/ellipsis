@@ -7,8 +7,6 @@
 #include "manager.h"
 #include "value.h"
 
-extern CError *Error;
-
 class CLisp {
 public:
   CLisp(long, CPrintFer *, CLogger *);
@@ -31,12 +29,13 @@ public:
     return s->First();
   }
 
-  CCell *Next(CSequence *s) {
-    return s->Next(m_PManager);
+ CSequence *Rest(CSequence *s){
+    return s->Rest(m_PManager);
   }
 
-  CSequence *Rest(CSequence *s){
-    return s->Rest(m_PManager);
+
+  CCell *Next(CSequence *s) {
+    return s->Next(m_PManager);
   }
 
   CCell *Last(CSequence *s) {
@@ -47,7 +46,7 @@ public:
     return result;
   }
 
-  CCons *Map(CCell *, CCons *, CEnv *);
+  CCons *Map(CCell *, CSequence *, CEnv *);
 
   CCell *Reduce(CCell *f, CSequence *lst, CEnv *env);
 
@@ -117,12 +116,7 @@ public:
 
   CSequence *Seq(CCell *v) {
     if(!v) return nullptr;
-
-    if(v->Seqable()) {
-      return v->Seq(m_PManager);
-    }
-
-    return Error;
+    return v->Seq(m_PManager);
   }
 
   CCell *Apply(CCell *func_expr, CCons *args, CEnv *env) {

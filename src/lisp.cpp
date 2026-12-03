@@ -11,9 +11,6 @@
 
 const char *FromLisp = "Lisp";
 
-static CError _error;
-CError *Error = &_error;
-
 CLisp::CLisp(long msize, CPrintFer *printer, CLogger *logger) {
   PrintF("CLisp enter: %d\n", msize);
   m_PManager = new CMemoryManager(msize);
@@ -210,7 +207,7 @@ CCell *CLisp::Equal(CCell *a, CCell *b) {
   }
 }
 
-CCons *CLisp::Map(CCell *f, CCons *lst, CEnv *env) {
+CCons *CLisp::Map(CCell *f, CSequence *lst, CEnv *env) {
   CCons *result = (CCons *)Nil;
   CCons *tail = (CCons *)Nil;
 
